@@ -1,0 +1,8 @@
+name: "SarifTrim"
+description: "Local-first SARIF 2.1.0 deduplicator, baseline gate, and contextual PR/Jira reporter"
+runs:
+  using: "composite"
+  steps:
+    - name: Placeholder
+      shell: bash
+      run: echo "sariftrim"

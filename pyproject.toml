@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sariftrim"
+version = "0.1.0"
+description = "Local-first SARIF 2.1.0 aggregator, deterministic deduplicator, KEV/EPSS prioritizer, and contextual PR/Jira gate."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+authors = [{ name = "SarifTrim Contributors" }]
+keywords = ["sarif", "appsec", "devsecops", "deduplication", "cisa-kev", "epss", "jira", "github-action"]
+dependencies = [
+    "cryptography>=42.0.0",
+    "httpx>=0.27.0",
+    "jinja2>=3.1.4",
+    "pyyaml>=6.0.2",
+    "rich>=13.7.0",
+    "typer>=0.12.5",
+]
+
+[project.scripts]
+sariftrim = "sariftrim.cli:main"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.11.0",
+    "pytest>=8.3.0",
+    "ruff>=0.6.0",
+    "types-PyYAML>=6.0.12",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sariftrim"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+warn_unreachable = true
