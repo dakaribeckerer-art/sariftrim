@@ -1,8 +1,95 @@
 name: "SarifTrim"
 description: "Local-first SARIF 2.1.0 deduplicator, baseline gate, and contextual PR/Jira reporter"
+inputs:
+  sarif-files:
+    description: "Input SARIF files, one path per line"
+    required: true
+  baseline:
+    description: "Previous SARIF snapshot"
+    required: false
+  ignore-file:
+    description: "Ignore policy YAML"
+    required: false
+  min-severity:
+    description: "Minimum severity to retain"
+    default: "LOW"
+  fail-on:
+    description: "Minimum blocking severity, or NONE"
+    default: "HIGH"
+  out-sarif:
+    description: "Destination for clean SARIF"
+    default: "clean.sarif"
+  jira-json:
+    description: "Destination for Jira tickets"
+    required: false
+  pr-md:
+    description: "Destination for PR Markdown"
+    required: false
+  kev-cache:
+    description: "Local CISA KEV JSON"
+    required: false
+  epss-cache:
+    description: "Local EPSS JSON or CSV"
+    required: false
+outputs:
+  findings-count:
+    description: "Number of findings in the clean SARIF"
+    value: ${{ steps.merge.outputs.findings-count }}
+  sarif-path:
+    description: "Path to the clean SARIF"
+    value: ${{ steps.merge.outputs.sarif-path }}
 runs:
   using: "composite"
   steps:
-    - name: Placeholder
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install SarifTrim
       shell: bash
-      run: echo "sariftrim"
+      run: python -m pip install "$GITHUB_ACTION_PATH"
+    - name: Merge SARIF
+      id: merge
+      shell: bash
+      env:
+        SARIF_FILES: ${{ inputs.sarif-files }}
+        BASELINE: ${{ inputs.baseline }}
+        IGNORE_FILE: ${{ inputs.ignore-file }}
+        MIN_SEVERITY: ${{ inputs.min-severity }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        OUT_SARIF: ${{ inputs.out-sarif }}
+        JIRA_JSON: ${{ inputs.jira-json }}
+        PR_MD: ${{ inputs.pr-md }}
+        KEV_CACHE: ${{ inputs.kev-cache }}
+        EPSS_CACHE: ${{ inputs.epss-cache }}
+      run: |
+        files=()
+        while IFS= read -r path; do
+          if [[ -n "$path" ]]; then files+=("$path"); fi
+        done <<< "$SARIF_FILES"
+
+        args=(merge --min-severity "$MIN_SEVERITY" --fail-on "$FAIL_ON" --out "$OUT_SARIF")
+        if [[ -n "$BASELINE" ]]; then args+=(--baseline "$BASELINE"); fi
+        if [[ -n "$IGNORE_FILE" ]]; then args+=(--ignore-file "$IGNORE_FILE"); fi
+        if [[ -n "$JIRA_JSON" ]]; then args+=(--jira-json "$JIRA_JSON"); fi
+        if [[ -n "$PR_MD" ]]; then args+=(--pr-md "$PR_MD"); fi
+        if [[ -n "$KEV_CACHE" ]]; then args+=(--kev-cache "$KEV_CACHE"); fi
+        if [[ -n "$EPSS_CACHE" ]]; then args+=(--epss-cache "$EPSS_CACHE"); fi
+
+        status=0
+        sariftrim "${args[@]}" -- "${files[@]}" || status=$?
+        if [[ "$status" == 0 || "$status" == 1 ]]; then
+          python - <<'PY'
+        import json
+        import os
+        from pathlib import Path
+        from uuid import uuid4
+
+        path = os.environ["OUT_SARIF"]
+        report = json.loads(Path(path).read_text(encoding="utf-8"))
+        count = sum(len(run["results"]) for run in report["runs"])
+        delimiter = uuid4().hex
+        with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as outputs:
+            outputs.write(f"findings-count={count}\nsarif-path<<{delimiter}\n{path}\n{delimiter}\n")
+        PY
+        fi
+        exit "$status"
