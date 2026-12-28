@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Sequence
+from pathlib import Path
 
 from sariftrim.models import SEVERITY_RANK, DeduplicatedFinding, RawFinding, Severity
 from sariftrim.parser import normalize_uri
@@ -73,6 +74,7 @@ def deduplicate_findings(
     *,
     min_severity: Severity = "LOW",
     line_window: int = 3,
+    repo_root: Path | None = None,
 ) -> tuple[list[DeduplicatedFinding], int, int]:
     """Filter by severity, then merge matching fingerprints with their provenance."""
     groups: dict[str, list[tuple[str, RawFinding]]] = {}
@@ -82,7 +84,7 @@ def deduplicate_findings(
         if SEVERITY_RANK[finding.severity] < min_rank:
             noise_filtered += 1
             continue
-        norm_path = normalize_uri(finding.raw_uri)
+        norm_path = normalize_uri(finding.raw_uri, repo_root=repo_root)
         fingerprint = compute_fingerprint(
             norm_path,
             finding.start_line,

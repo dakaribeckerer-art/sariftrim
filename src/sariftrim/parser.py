@@ -54,10 +54,22 @@ def _resolve_uri(raw_uri: str, base_uri: str) -> str:
     return f"{base_uri}{separator}{raw_uri}"
 
 
+def _repo_root_prefixes(repo_root: Path) -> tuple[str, ...]:
+    candidates: list[str] = []
+    for candidate_path in (repo_root.absolute(), repo_root.resolve()):
+        raw = _WINDOWS_DRIVE.sub("", str(candidate_path).replace("\\", "/"))
+        norm = posixpath.normpath("/" + raw.lstrip("/")).lstrip("/")
+        if norm and norm != "." and norm not in candidates:
+            candidates.append(norm)
+    return tuple(sorted(candidates, key=len, reverse=True))
+
+
 def normalize_uri(
     raw_uri: str,
     uri_base_id: str | None = None,
     original_uri_base_ids: dict[str, str] | None = None,
+    *,
+    repo_root: Path | None = None,
 ) -> str:
     """Return a slash-separated repository path with parent traversal clamped at the root."""
     base_uri = (original_uri_base_ids or {}).get(uri_base_id, "") if uri_base_id else ""
@@ -77,7 +89,16 @@ def normalize_uri(
     path = root + "/".join(segment for segment in path.split("/") if segment not in ("", "."))
     path = _SRCROOT.sub("", path) if _SRCROOT.match(path) else _CI_WORKSPACE.sub("", path)
     # One leading slash anchors normpath even when the input contains excess ".." segments.
-    return posixpath.normpath("/" + path.lstrip("/")).lstrip("/")
+    normalized = posixpath.normpath("/" + path.lstrip("/")).lstrip("/")
+    if normalized == ".":
+        return ""
+    if repo_root is not None and normalized:
+        for prefix in _repo_root_prefixes(repo_root):
+            if normalized == prefix:
+                return ""
+            if normalized.startswith(f"{prefix}/"):
+                return normalized[len(prefix) + 1 :]
+    return normalized
 
 
 def _object(value: object, context: str) -> dict[str, object]:

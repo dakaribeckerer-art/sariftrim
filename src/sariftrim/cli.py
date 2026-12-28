@@ -138,12 +138,15 @@ def merge(
         raw_findings = [finding for path in sarif_files for finding in load_sarif_file(path)]
         severity: Severity = min_severity.value
         findings, noise, duplicates = deduplicate_findings(
-            raw_findings, min_severity=severity, line_window=line_window
+            raw_findings, min_severity=severity, line_window=line_window, repo_root=repo_root
         )
         baseline_filtered = 0
         if baseline is not None:
             previous, _, _ = deduplicate_findings(
-                load_sarif_file(baseline), min_severity=severity, line_window=line_window
+                load_sarif_file(baseline),
+                min_severity=severity,
+                line_window=line_window,
+                repo_root=repo_root,
             )
             findings, baseline_filtered = filter_baseline(findings, previous)
         rules = load_ignore_rules(ignore_file) if ignore_file is not None else []
@@ -164,7 +167,7 @@ def merge(
             final_count=len(findings),
         )
         sarif = (
-            build_clean_sarif(findings, stats)
+            build_clean_sarif(findings, stats, repo_root=repo_root)
             if out is not None or output_format == _Format.SARIF
             else {}
         )

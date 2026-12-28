@@ -90,7 +90,9 @@ def _location_coordinates(physical: dict[str, object]) -> dict[str, int]:
     }
 
 
-def _sarif_locations(finding: DeduplicatedFinding) -> list[dict[str, object]]:
+def _sarif_locations(
+    finding: DeduplicatedFinding, repo_root: Path | None = None
+) -> list[dict[str, object]]:
     primary: dict[str, object] = {}
     region: dict[str, object] = {}
     if finding.norm_path:
@@ -121,7 +123,7 @@ def _sarif_locations(finding: DeduplicatedFinding) -> list[dict[str, object]]:
                 continue
             artifact = physical.get("artifactLocation")
             uri = artifact.get("uri") if isinstance(artifact, dict) else None
-            path = normalize_uri(uri) if isinstance(uri, str) else ""
+            path = normalize_uri(uri, repo_root=repo_root) if isinstance(uri, str) else ""
             if not path:
                 continue
             secondary: dict[str, object] = {"artifactLocation": {"uri": quote(path)}}
@@ -135,7 +137,9 @@ def _sarif_locations(finding: DeduplicatedFinding) -> list[dict[str, object]]:
     return locations
 
 
-def _sarif_result(finding: DeduplicatedFinding) -> dict[str, object]:
+def _sarif_result(
+    finding: DeduplicatedFinding, repo_root: Path | None = None
+) -> dict[str, object]:
     fingerprints = {"sariftrim/v1": finding.fingerprint}
     for result in finding.raw_results:
         partial = result.get("partialFingerprints")
@@ -148,7 +152,7 @@ def _sarif_result(finding: DeduplicatedFinding) -> dict[str, object]:
         "level": _SARIF_LEVEL[finding.severity],
         "message": {"text": finding.message},
         "partialFingerprints": fingerprints,
-        "locations": _sarif_locations(finding),
+        "locations": _sarif_locations(finding, repo_root=repo_root),
         "properties": {
             "severity": finding.severity,
             "tags": [*finding.cwe_ids, *finding.cve_ids],
@@ -166,7 +170,10 @@ def _sarif_result(finding: DeduplicatedFinding) -> dict[str, object]:
 
 
 def build_clean_sarif(
-    findings: Sequence[DeduplicatedFinding], stats: MergeStats
+    findings: Sequence[DeduplicatedFinding],
+    stats: MergeStats,
+    *,
+    repo_root: Path | None = None,
 ) -> dict[str, object]:
     """Build a single SARIF run with normalized source locations and merge metadata."""
     return {
@@ -183,7 +190,9 @@ def build_clean_sarif(
                         ],
                     }
                 },
-                "results": [_sarif_result(finding) for finding in findings],
+                "results": [
+                    _sarif_result(finding, repo_root=repo_root) for finding in findings
+                ],
                 "properties": {"sariftrim": asdict(stats)},
             }
         ],
