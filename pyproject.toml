@@ -9,7 +9,7 @@ description = "Local-first SARIF 2.1.0 aggregator, deterministic deduplicator, K
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.12"
-authors = [{ name = "SarifTrim Contributors" }]
+authors = [{ name = "Parr Shannon", email = "229112253+dakaribeckerer-art@users.noreply.github.com" }]
 keywords = ["sarif", "appsec", "devsecops", "deduplication", "cisa-kev", "epss", "jira", "github-action"]
 dependencies = [
     "cryptography>=42.0.0",
