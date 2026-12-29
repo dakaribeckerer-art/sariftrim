@@ -10,7 +10,7 @@ Running Semgrep, Trivy, Betterleaks, and CodeQL in CI produces dozens of duplica
 
 **SarifTrim** runs **100% locally** (zero source code, `.env`, or SARIF uploads to any third-party server):
 - **Cross-CI URI Normalization & Deterministic Deduplication:** collapses multi-scanner duplicates across `%SRCROOT%`, `originalUriBaseIds`, GitHub Actions, GitLab CI, and Windows paths while preserving all source scanners (`tools`, `rule_ids`, `duplicate_count`).
-- **Baseline Diff & Expiring Ignores:** gate PRs on *new* findings only (`--baseline prev.sarif`) and enforce `.sariftrim-ignore.yml` with mandatory `reason` and ISO-8601 `expires_at` (expired rules automatically stop suppressing findings and emit warnings).
+- **Baseline Diff & Expiring Ignores:** gate PRs on *new* findings only (`--baseline prev.sarif`) and enforce `.sariftrim-ignore.yml` with mandatory `reason` and ISO-8601 `expires_at` (expired rules stop suppressing findings, are reported in the PR comment, and fail the run with exit code `2`).
 - **CISA KEV + EPSS Prioritization & 5-Line Code Snippets:** ranks actively exploited CVEs to the top and attaches safe, traversal-checked 5-line source snippets + remediation guidance to every ticket.
 - **Drop-In Outputs:** clean SARIF 2.1.0 (`--out`), Jira REST v3 payloads (`--jira-json`), Linear issues (`--linear-json`), and Jinja2 GitHub PR Markdown (`--pr-md`).
 
@@ -78,7 +78,7 @@ sariftrim validate-ignore .sariftrim-ignore.yml
 | --- | --- |
 | `0` | Clean — no findings at or above `--fail-on` |
 | `1` | Blocking findings detected |
-| `2` | Configuration, malformed SARIF/YAML, expired rules in `validate-ignore`, symlink destination, or license error |
+| `2` | Configuration, malformed SARIF/YAML, expired ignore rules (`merge --ignore-file` or `validate-ignore`; takes precedence over `--fail-on`), symlink destination, or license error |
 
 ## Privacy & Offline Licensing
 
