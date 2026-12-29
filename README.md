@@ -77,8 +77,8 @@ sariftrim validate-ignore .sariftrim-ignore.yml
 | Code | Meaning |
 | --- | --- |
 | `0` | Clean — no findings at or above `--fail-on` |
-| `1` | Blocking findings detected (or expired rules in `validate-ignore`) |
-| `2` | Configuration, malformed SARIF/YAML, symlink destination, or license error |
+| `1` | Blocking findings detected |
+| `2` | Configuration, malformed SARIF/YAML, expired rules in `validate-ignore`, symlink destination, or license error |
 
 ## Privacy & Offline Licensing
 
